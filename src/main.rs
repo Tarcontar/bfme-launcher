@@ -6,9 +6,6 @@
 // The command line shares modules with the launcher and does not need everything in them.
 #![cfg_attr(not(feature = "gui"), allow(dead_code))]
 
-#[cfg(all(feature = "gui", not(any(windows, target_os = "linux"))))]
-compile_error!("The launcher window needs Windows or Linux. Build the command line with --no-default-features.");
-
 #[cfg(feature = "gui")]
 mod actions;
 #[cfg(feature = "gui")]
@@ -28,6 +25,9 @@ mod launch_options;
 #[cfg(feature = "gui")]
 mod platform;
 #[cfg(all(target_os = "linux", feature = "gui"))]
+mod runner;
+#[cfg(all(target_os = "macos", feature = "gui"))]
+#[path = "runner_macos.rs"]
 mod runner;
 #[cfg(feature = "gui")]
 mod settings;

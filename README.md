@@ -36,6 +36,11 @@ Leading `NAME=value` words become environment variables, words before `%command%
 are passed to the game. Without `%command%`, everything that isn't a variable is a game argument. The same field works
 on Windows (variables and arguments).
 
+## macOS
+
+The launcher window installs, patches and mods the games as on the other systems, but it cannot start them: there is no
+Proton for macOS. There is no release for macOS either, see [Building](#building).
+
 ## Files only
 
 With arguments, the launcher works on the command line and only installs the files of a game into a folder. It starts
@@ -65,8 +70,9 @@ cargo build --release
 - **Windows:** `target/release/bfme-launcher.exe` (embeds the DirectX 9, which is why its ~115MB)
 > `--no-default-features --features gui` builds a small exe that skips the DirectX install.
 - **Linux:** `target/release/bfme-launcher` (no DirectX bundle: Proton and Wine provide it)
+- **macOS:** `target/release/bfme-launcher` (installs the games, but cannot start them)
 - **Command line only:** `cargo build --release --no-default-features` leaves out the window and everything that runs the
-  games. This is the build for macOS, and for the command line on Windows, where the normal exe has no console output.
+  games. On Windows, use this build for the command line: the normal exe has no console output.
 
 ## Differences from original
 

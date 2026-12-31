@@ -3,6 +3,7 @@
 //! * Windows: Win32 calls and the real registry (`windows.rs`).
 //! * Linux: `/proc`, `xdg-open` and a registry that lives in the launcher and is imported into the
 //!   Wine prefix before the game starts (`linux.rs`).
+//! * macOS: as on Linux, but the games are only installed, not started.
 //!
 //! Both modules export the same functions; callers use `crate::platform::...` and never `cfg`.
 
@@ -11,9 +12,9 @@ mod windows;
 #[cfg(windows)]
 pub use windows::*;
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 mod linux;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub use linux::*;
 
 /// Registry value as the games and the original launcher use them.

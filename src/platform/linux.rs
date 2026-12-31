@@ -105,12 +105,15 @@ pub fn has_admin() -> bool {
     true
 }
 
+/// Opens a file, folder or URL in the program the desktop uses for it.
+const OPEN: &str = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+
 pub fn open_url(url: &str) {
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    let _ = std::process::Command::new(OPEN).arg(url).spawn();
 }
 
 pub fn open_folder(path: &str) {
-    let _ = std::process::Command::new("xdg-open").arg(path).spawn();
+    let _ = std::process::Command::new(OPEN).arg(path).spawn();
 }
 
 /// Windows compatibility layers don't exist under Wine.
@@ -196,6 +199,7 @@ pub mod reg {
 
     /// The whole store as a `regedit` file (UTF-16LE with BOM, like Windows' own exports).
     /// String values holding a Linux path are written as the `Z:\` path Wine maps it to.
+    #[cfg(target_os = "linux")]
     pub fn export_reg() -> Vec<u8> {
         let text = with(
             |s| {
@@ -224,6 +228,7 @@ pub mod reg {
         bytes
     }
 
+    #[cfg(target_os = "linux")]
     fn escape(s: &str) -> String {
         s.replace('\\', "\\\\").replace('"', "\\\"")
     }

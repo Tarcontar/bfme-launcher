@@ -22,7 +22,7 @@ pub struct Settings {
 
 /// How the games are run on Linux.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub enum RunnerKind {
     /// GE-Proton downloaded and kept by the launcher, inside Valve's Steam Linux Runtime.
     #[default]
@@ -33,7 +33,7 @@ pub enum RunnerKind {
     SystemWine,
 }
 
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 impl RunnerKind {
     pub const ALL: [RunnerKind; 3] = [RunnerKind::ManagedProton, RunnerKind::CustomProton, RunnerKind::SystemWine];
 

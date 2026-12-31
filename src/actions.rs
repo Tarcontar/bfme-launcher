@@ -233,6 +233,11 @@ fn start_game(exe: &str, args: &[String], cwd: &str, opts: &launch_options::Laun
     crate::runner::spawn_game(exe, args, cwd, opts)
 }
 
+#[cfg(target_os = "macos")]
+fn start_game(_exe: &str, _args: &[String], cwd: &str, _opts: &launch_options::LaunchOptions) -> anyhow::Result<std::process::Child> {
+    anyhow::bail!("Games cannot be started on macOS, only installed. The files are in {cwd}")
+}
+
 /// Linux: downloads Proton / the Steam runtime / creates the prefix if needed, showing a progress
 /// popup only when there is actually something to do.
 #[cfg(target_os = "linux")]

@@ -25,7 +25,7 @@ pub enum UiEvent {
     /// The workshop folder was moved; carries the new setting value (empty = default).
     WorkshopMoved(String),
     /// A worker started something long-running and wants a progress popup for it.
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Progress { title: String, message: String, handle: crate::actions::ProgressHandle },
 }
 
@@ -53,7 +53,7 @@ pub fn repaint() {
 }
 
 /// Sends a viewport command (minimize, focus, ...) to the main window from any thread.
-#[cfg_attr(windows, allow(dead_code))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn viewport_cmd(cmd: egui::ViewportCommand) {
     if let Some(ctx) = hub().ctx.lock().unwrap().as_ref() {
         ctx.send_viewport_cmd(cmd);

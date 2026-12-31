@@ -70,7 +70,7 @@ pub enum PickTarget {
     Workshop,
     Game(usize),
     /// Linux: folder of a Proton build to use instead of the managed GE-Proton.
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     CustomProton,
 }
 
@@ -85,7 +85,7 @@ pub enum SettingsEvent {
     FolderPicked(PickTarget, String),
     ResetWorkshopFolder,
     /// Linux: "Update" next to the managed GE-Proton.
-    #[cfg_attr(windows, allow(dead_code))]
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     UpdateProton,
 }
 

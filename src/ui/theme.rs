@@ -133,14 +133,25 @@ pub fn install_fonts(ctx: &egui::Context) {
 }
 
 /// Font files to try, in order. Windows: Segoe UI from the Fonts folder. Linux: whatever fontconfig
-/// picks for `pattern` (the desktop's sans-serif in that weight).
+/// picks for `pattern` (the desktop's sans-serif in that weight). macOS: Arial, which it always has.
 #[cfg(windows)]
 fn font_files(windows_files: &[&str], _pattern: &str) -> Vec<String> {
     let windir = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
     windows_files.iter().map(|f| format!("{windir}\\Fonts\\{f}")).collect()
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn font_files(_windows_files: &[&str], pattern: &str) -> Vec<String> {
+    let file = match pattern {
+        "symbol" => "Apple Symbols.ttf",
+        "sans-serif" => "Supplemental/Arial.ttf",
+        "sans-serif:black" => "Supplemental/Arial Black.ttf",
+        _ => "Supplemental/Arial Bold.ttf",
+    };
+    vec![format!("/System/Library/Fonts/{file}")]
+}
+
+#[cfg(target_os = "linux")]
 fn font_files(_windows_files: &[&str], pattern: &str) -> Vec<String> {
     std::process::Command::new("fc-match")
         .args(["--format=%{file}", pattern])

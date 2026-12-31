@@ -9,7 +9,7 @@ build = "build.rs"
 [features]
 default = ["gui", "bundle-dx9"]
 # The launcher window and everything that runs the games. Without it only the command line is built,
-# which installs game files into a folder and also works on macOS.
+# which installs game files into a folder.
 gui = [
     "dep:eframe", "dep:egui", "dep:egui_extras", "dep:image", "dep:indexmap", "dep:libc", "dep:lzma-rust2",
     "dep:raw-window-handle", "dep:rfd", "dep:sha2", "dep:tar", "dep:uuid", "dep:windows-sys", "dep:winit",
@@ -56,8 +56,10 @@ windows-sys = { version = "0.61", optional = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
+[target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
 tar = { version = "0.4", optional = true }
 lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz", "optimization"], optional = true }
 sha2 = { version = "0.10", optional = true }
