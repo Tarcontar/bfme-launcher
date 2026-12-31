@@ -10,7 +10,9 @@ use anyhow::{Result, anyhow, bail};
 use super::model::{Entry, WorkshopFile};
 use super::*;
 use super::hashes;
-use crate::{bfme, hub, platform, util};
+use super::plan::{compatible, guid_part, resolve_implicit, wanted};
+use crate::util::{self, combine};
+use crate::{bfme, hub, platform};
 
 macro_rules! sync_error {
     ($name:ident) => {
@@ -40,10 +42,6 @@ struct PlannedFile {
     is_base_file: bool,
     /// Where the file is written.
     destination: String,
-}
-
-fn guid_part(s: &str) -> &str {
-    s.split(':').next().unwrap_or(s)
 }
 
 fn report(progress: Progress, p: i32, status: &str) {
@@ -99,7 +97,7 @@ fn sync_inner(mut entry: Entry, fast: bool, enhancements: Option<Vec<String>>, p
             for d in entry.dependencies.iter().filter(|d| guid_part(d) != entry.guid) {
                 deps.push(get_package(d)?);
             }
-            resolve_implicit(&entry, &mut deps)?;
+            resolve_implicit(&entry, &mut deps, &get_package)?;
 
             // Explicit enhancements.
             if let Some(list) = &enhancements {
@@ -109,11 +107,7 @@ fn sync_inner(mut entry: Entry, fast: bool, enhancements: Option<Vec<String>>, p
                     .collect();
                 for e in explicit {
                     let pkg = get_package(e)?;
-                    let compatible = pkg.dependencies.iter().any(|y| {
-                        let matches = |g: &Entry| if y.contains(':') { format!("{}:{}", g.guid, g.version) == *y } else { g.guid == *y };
-                        matches(&entry) || deps.iter().any(matches)
-                    });
-                    if !compatible {
+                    if !compatible(&pkg, &entry, &deps) {
                         return Err(EnhancementIncompatible(format!(
                             "'{}' is not compatible with '{}'.",
                             pkg.full_name(),
@@ -124,7 +118,7 @@ fn sync_inner(mut entry: Entry, fast: bool, enhancements: Option<Vec<String>>, p
                     deps.push(pkg);
                 }
             }
-            resolve_implicit(&entry, &mut deps)?;
+            resolve_implicit(&entry, &mut deps, &get_package)?;
 
             // A mod depending on a patch of another game makes that patch active for that game.
             if entry.r#type == 1
@@ -150,13 +144,7 @@ fn sync_inner(mut entry: Entry, fast: bool, enhancements: Option<Vec<String>>, p
             // Enable enhancements that are (implicit) dependencies of this package.
             let to_enable: Vec<Entry> = deps
                 .iter()
-                .filter(|x| {
-                    (x.r#type == 2 || x.r#type == 3)
-                        && (x.dependencies.contains(&entry.guid)
-                            || x.dependencies.contains(&versioned)
-                            || deps.iter().any(|y| x.dependencies.contains(&y.guid))
-                            || deps.iter().any(|y| x.dependencies.contains(&format!("{}:{}", y.guid, y.version))))
-                })
+                .filter(|x| (x.r#type == 2 || x.r#type == 3) && compatible(x, &entry, &deps))
                 .cloned()
                 .collect();
             for e in &to_enable {
@@ -264,25 +252,6 @@ fn prepare_runtime(progress: Progress) -> Result<()> {
     #[cfg(not(windows))]
     crate::runner::ensure_ready(&|p, s| report(progress, p, s))?;
     Ok(())
-}
-
-fn resolve_implicit(entry: &Entry, deps: &mut Vec<Entry>) -> Result<()> {
-    loop {
-        let missing: Vec<String> = deps
-            .iter()
-            .flat_map(|x| x.dependencies.iter())
-            .filter(|x| guid_part(x) != entry.guid && !deps.iter().any(|y| guid_part(x) == y.guid))
-            .cloned()
-            .collect();
-        if missing.is_empty() {
-            return Ok(());
-        }
-        for d in missing {
-            if !deps.iter().any(|y| guid_part(&d) == y.guid) {
-                deps.push(get_package(&d)?);
-            }
-        }
-    }
 }
 
 fn check_games(files: &[PlannedFile], vr: &VirtualRegistry, what: &str) -> Result<()> {
@@ -421,10 +390,7 @@ fn add_files(entry: &Entry, is_base: bool, files: &mut Vec<PlannedFile>, seen: &
         let destination = util::resolve_ci(&combine(&[&dest_dir, &file.name.to_lowercase()]));
         // Lower case, for the case-insensitive comparisons the games expect.
         let key = destination.to_lowercase();
-        if IGNORED_GAME_FILES.contains(&util::file_name(&file.name).to_lowercase().as_str()) {
-            continue;
-        }
-        if file.language != "ALL" && !file.language.is_empty() && !file.language.split(' ').any(|l| l == lang) {
+        if !wanted(file, lang) {
             continue;
         }
         if !seen.insert(key.clone()) {

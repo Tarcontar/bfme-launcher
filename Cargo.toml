@@ -7,37 +7,44 @@ description = "Portable launcher for The Battle for Middle-earth I, II and Rise 
 build = "build.rs"
 
 [features]
-default = ["bundle-dx9"]
+default = ["gui", "bundle-dx9"]
+# The launcher window and everything that runs the games. Without it only the command line is built,
+# which installs game files into a folder and also works on macOS.
+gui = [
+    "dep:eframe", "dep:egui", "dep:egui_extras", "dep:image", "dep:indexmap", "dep:libc", "dep:lzma-rust2",
+    "dep:raw-window-handle", "dep:rfd", "dep:sha2", "dep:tar", "dep:uuid", "dep:windows-sys", "dep:winit",
+    "dep:winreg", "dep:zip",
+]
 # Embeds the DirectX 9 redistributable (~100 MB) into the executable so it can be
 # installed during the first sync, exactly like the original launcher did.
-# Build with `--no-default-features` for a small exe that skips the DX9 install.
+# Build with `--no-default-features --features gui` for a small exe that skips the DX9 install.
 # Windows only: on Linux, Proton/Wine already provide the DirectX 9 runtime.
-bundle-dx9 = []
+bundle-dx9 = ["gui"]
 
 [dependencies]
-eframe = { version = "0.36", default-features = false, features = ["accesskit", "default_fonts", "glow", "links", "wayland", "x11"] }
-egui = "0.36"
-winit = "0.30.13"
-egui_extras = { version = "0.36", features = ["all_loaders", "http"] }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "ico"] }
+eframe = { version = "0.36", default-features = false, features = ["accesskit", "default_fonts", "glow", "links", "wayland", "x11"], optional = true }
+egui = { version = "0.36", optional = true }
+winit = { version = "0.30.13", optional = true }
+egui_extras = { version = "0.36", features = ["all_loaders", "http"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "ico"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
-indexmap = { version = "2", features = ["serde"] }
+indexmap = { version = "2", features = ["serde"], optional = true }
 ureq = "2"
 url = "2"
 flate2 = "1"
 base64 = "0.22"
 md-5 = "0.10"
-zip = { version = "2", default-features = false, features = ["deflate"] }
-rfd = "0.17"
-uuid = { version = "1", features = ["v4"] }
+zip = { version = "2", default-features = false, features = ["deflate"], optional = true }
+rfd = { version = "0.17", optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
 chrono = "0.4"
-raw-window-handle = "0.6"
+raw-window-handle = { version = "0.6", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-winreg = "0.55"
-windows-sys = { version = "0.61", features = [
+winreg = { version = "0.55", optional = true }
+windows-sys = { version = "0.61", optional = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_Security",
@@ -50,10 +57,10 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-libc = "0.2"
-tar = "0.4"
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz", "optimization"] }
-sha2 = "0.10"
+libc = { version = "0.2", optional = true }
+tar = { version = "0.4", optional = true }
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz", "optimization"], optional = true }
+sha2 = { version = "0.10", optional = true }
 
 [build-dependencies]
 winresource = "0.1"

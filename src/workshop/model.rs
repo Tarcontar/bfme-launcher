@@ -156,6 +156,7 @@ impl Entry {
     }
 
     /// `BfmeWorkshopEntry.GetDestinationDirectory`
+    #[cfg(feature = "gui")]
     pub fn destination_directory(&self, vr: &super::VirtualRegistry) -> String {
         let g = &vr[self.game_idx()];
         match self.r#type {

@@ -12,8 +12,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::util::{self, combine};
 
+/// Changes whenever the file does, without reading it.
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct Stamp {
+pub struct Stamp {
     size: u64,
     mtime: i128,
     #[serde(default)]
@@ -51,7 +52,7 @@ fn with_store<R>(f: impl FnOnce(&mut Store) -> R) -> R {
     f(guard.as_mut().unwrap())
 }
 
-fn stamp(path: &str) -> Option<Stamp> {
+pub fn stamp(path: &str) -> Option<Stamp> {
     let m = fs::metadata(path).ok()?;
     if !m.is_file() {
         return None;

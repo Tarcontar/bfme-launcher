@@ -123,7 +123,7 @@ pub const SEP: char = '/';
 
 /// `%APPDATA%` (roaming) as the games see it. Only used for the games' own user-data folders
 /// (maps, Options.ini). On Linux this is the AppData folder inside the Wine prefix.
-#[cfg(windows)]
+#[cfg(all(windows, feature = "gui"))]
 pub fn app_data() -> String {
     std::env::var("APPDATA").unwrap_or_else(|_| {
         let home = std::env::var("USERPROFILE").unwrap_or_default();
@@ -131,7 +131,7 @@ pub fn app_data() -> String {
     })
 }
 
-#[cfg(not(windows))]
+#[cfg(all(not(windows), feature = "gui"))]
 pub fn app_data() -> String {
     crate::runner::app_data_dir()
 }
@@ -363,15 +363,18 @@ fn list_entries(root: &str, dirs: bool) -> Vec<String> {
     out
 }
 
+#[cfg(feature = "gui")]
 pub fn open_url(url: &str) {
     crate::platform::open_url(url);
 }
 
+#[cfg(feature = "gui")]
 pub fn open_folder(path: &str) {
     ensure_dir(path);
     crate::platform::open_folder(path);
 }
 
+#[cfg(feature = "gui")]
 pub fn set_clipboard(ctx: &egui::Context, text: &str) {
     ctx.copy_text(text.to_string());
 }
@@ -455,8 +458,9 @@ mod tests {
         assert_eq!(fold_case("/Home/A"), "/Home/A");
     }
 
+    /// macOS finds a file under any spelling, so there is nothing to resolve.
     #[test]
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
     fn resolve_ci_reuses_existing_spelling() {
         let root = std::env::temp_dir().join(format!("bfme-launcher-ci-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);

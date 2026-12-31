@@ -36,6 +36,26 @@ Leading `NAME=value` words become environment variables, words before `%command%
 are passed to the game. Without `%command%`, everything that isn't a variable is a game argument. The same field works
 on Windows (variables and arguments).
 
+## Files only
+
+With arguments, the launcher works on the command line and only installs the files of a game into a folder. It starts
+nothing and needs no Wine, Proton, DirectX or registry, so this also works on macOS. It is meant for engines and tools
+that read the game files themselves.
+
+```bash
+bfme-launcher list rotwk                                    # patches, mods, enhancements and map packs
+bfme-launcher install bfme1 --to ~/Games                    # BFME1 1.03, in ~/Games/BFME1
+bfme-launcher install rotwk --patch 2.02 --to ~/Games       # RotWK with a patch, and the BFME2 it needs
+bfme-launcher install bfme1 --mod "elven alliance" --lang de --to ~/Games --dry-run
+```
+
+`bfme-launcher --help` lists all options. The same command again repairs an installation or continues an interrupted one.
+Every download is checked against its MD5. What was installed is recorded in `.bfme-launcher.json` in each folder; only
+those files are deleted when you switch to another patch, and a file that was there before is replaced only with
+`--replace`.
+
+This does not know about games installed in the launcher window, and the window does not know about these.
+
 ## Building
 
 ```bash
@@ -43,8 +63,10 @@ cargo build --release
 ```
 
 - **Windows:** `target/release/bfme-launcher.exe` (embeds the DirectX 9, which is why its ~115MB)
-> `--no-default-features` builds a small exe that skips the DirectX install.
+> `--no-default-features --features gui` builds a small exe that skips the DirectX install.
 - **Linux:** `target/release/bfme-launcher` (no DirectX bundle: Proton and Wine provide it)
+- **Command line only:** `cargo build --release --no-default-features` leaves out the window and everything that runs the
+  games. This is the build for macOS, and for the command line on Windows, where the normal exe has no console output.
 
 ## Differences from original
 
@@ -96,6 +118,7 @@ Debug builds accept `BFME_LAUNCHER_DEBUG_VIEW=settings|settings-game<0-2>|about`
 | HTTP (`HttpMarshal`) | `src/http.rs` |
 | Workshop library, queries, sync engine, `.wps` scripts (WorkshopKit) | `src/workshop/` |
 | DirectX 9 runtime install (Windows) | `src/dx.rs` |
+| Files-only install: command line, packages to folders, the folder itself | `src/cli.rs`, `src/files_only.rs`, `src/folder.rs` |
 | Sync / launch actions, settings | `src/actions.rs`, `src/settings.rs` |
 | UI, 13 languages | `src/ui/`, `src/i18n.rs`, `assets/lang/` |
 
